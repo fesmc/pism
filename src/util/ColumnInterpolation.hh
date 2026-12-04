@@ -52,6 +52,8 @@ private:
   // Similarly for other arrays below.
   std::vector<unsigned int> m_coarse2fine, m_fine2coarse;
   bool m_use_linear_interpolation;
+  // True if the fine and coarse grids coincide (both interpolations are copies)
+  bool m_identity;
 
   void init_interpolation();
   void coarse_to_fine_linear(const double *input, unsigned int k_max_result, double *result) const;

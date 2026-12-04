@@ -40,6 +40,11 @@ std::vector<double> ColumnInterpolation::coarse_to_fine(const std::vector<double
 void ColumnInterpolation::coarse_to_fine(const double *input,
                                          unsigned int k_max_result,
                                          double *result) const {
+  if (m_identity) {
+    std::copy(input, input + Mz_coarse(), result);
+    return;
+  }
+
   if (m_use_linear_interpolation) {
     coarse_to_fine_linear(input, k_max_result, result);
   } else {
@@ -132,6 +137,11 @@ std::vector<double> ColumnInterpolation::fine_to_coarse(const std::vector<double
 void ColumnInterpolation::fine_to_coarse(const double *input, double *result) const {
   const unsigned int N = Mz_coarse();
 
+  if (m_identity) {
+    std::copy(input, input + N, result);
+    return;
+  }
+
   for (unsigned int k = 0; k < N - 1; ++k) {
     const auto &m = m_fine2coarse[k];
 
@@ -211,6 +221,13 @@ void ColumnInterpolation::init_interpolation() {
 
   // fine -> coarse
   m_fine2coarse = init_interpolation_indexes(m_z_fine, m_z_coarse);
+
+  // If the two grids coincide, both interpolations are copies. This makes the round trip
+  // coarse -> fine -> coarse exact, so that it does not change a column in every time step.
+  m_identity = (Mz_fine() == Mz_coarse());
+  for (unsigned int k = 0; m_identity and k < Mz_coarse(); ++k) {
+    m_identity = (fabs(m_z_fine[k] - m_z_coarse[k]) <= 1.0e-8 * std::max(1.0, fabs(m_z_coarse.back())));
+  }
 
   // decide if we're going to use linear or quadratic interpolation
   double dz_min = m_z_coarse.back();

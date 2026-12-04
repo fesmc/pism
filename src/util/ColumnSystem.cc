@@ -304,7 +304,14 @@ void columnSystemCtx::init_fine_grid(const std::vector<double>& storage_grid) {
     m_dz = std::min(m_dz, storage_grid[k] - storage_grid[k - 1]);
   }
 
-  size_t Mz_fine = static_cast<size_t>(ceil(Lz / m_dz) + 1);
+  // Number of fine-grid intervals. Round to the nearest integer if Lz / m_dz is one up to
+  // floating-point error, so that an equally spaced storage grid gives an identical fine grid
+  // (ceil() of e.g. 110.000000000001 would add a level and offset the fine grid).
+  const double N = Lz / m_dz;
+  const double N_round = std::round(N);
+  const double N_fine = (std::fabs(N - N_round) <= 1e-9 * N_round) ? N_round : std::ceil(N);
+
+  size_t Mz_fine = static_cast<size_t>(N_fine) + 1;
   m_dz = Lz / static_cast<double>(Mz_fine - 1);
 
   m_z.resize(Mz_fine);
